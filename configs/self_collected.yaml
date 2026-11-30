@@ -1,0 +1,5 @@
+dataset:
+  name: self_collected
+  frames_per_second: 10
+  observation_seconds: 1.0
+  prediction_horizon_seconds: 1.0

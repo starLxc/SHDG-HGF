@@ -1,0 +1,5 @@
+dataset:
+  name: nuscenes
+  frames_per_second: 2
+  observation_seconds: 1.0
+  prediction_horizon_seconds: 1.0

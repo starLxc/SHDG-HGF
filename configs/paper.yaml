@@ -1,0 +1,21 @@
+graph:
+  hidden_dim: 128
+  attention_heads: 4
+  # Legacy dimensions and lane width are retained where the manuscript omits them.
+  lane_width_m: 3.5
+  screening_range_m: 50.0
+  screening_threshold: 0.1
+  platoon_threshold_m: 15.0
+  vru_grid_size_m: 10.0
+  conflict_threshold_m: 10.0
+training:
+  epochs: 100
+  batch_size: 256
+  learning_rate: 5.0e-6
+  l2: 1.0e-5
+  seed: 42
+split:
+  ratios: [0.8, 0.1, 0.1]
+  seed: 42
+evaluation:
+  crossing_threshold: 0.5
