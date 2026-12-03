@@ -52,19 +52,4 @@ The CSV header is:
 set_id,sequence,category,target_id,key_frame,p_cross,p0,p1,p2,p3,p4,p5
 ```
 
-Match the first five columns to the sample index from `prepare`. Fill `p_cross` for pedestrian and cyclist samples. Fill `p0` through `p5` for vehicles in class order, with probabilities that sum to one. Leave the unused fields empty. Training expects predictions for all three splits, and standalone evaluation expects them for the test split. The gate is trained jointly in fusion mode.
 
-## Mapping to the manuscript
-
-| Manuscript | Source |
-| --- | --- |
-| Table 1 and Eqs. (1)–(2), category geometry, behavior, ego speed and GRU | `car_data.py`, `action_predict.py`, `model.py` |
-| Table 2 and Eqs. (3)–(14), directed spatial and temporal edges | `action_predict.py` |
-| Eqs. (15)–(22), vehicle, VRU and conflict hyperedges, weighted incidence and hyperedge features | `action_predict.py` |
-| Eqs. (23)–(33), graph attention, node–hyperedge–node propagation, gated fusion and intention heads | `model.py` |
-| Eqs. (34)–(36), last-frame distance, learnable sigmoid gate and probability fusion | `action_predict.py`, `model.py` |
-| Section 3.3, Adam, 100 epochs, maximum learning rate 5e-6, L2 1e-5, batch size 256, hyperedge thresholds 15/10/10 m | `configs/paper.yaml`, `configs/self_collected.yaml`, `configs/nuscenes.yaml` |
-
-The paper specifies a screening score above 0.1 and gives the distance-decay edge feature a separate mathematical definition. The release computes the screening score as `exp(log(0.1) * distance / screening_range_m)`, using the original implementation's 50 m search range as the 0.1 boundary. The edge feature remains `exp(-distance)` as in the manuscript. Lane width (3.5 m), hidden size (128), and four attention heads retain source defaults. Use a per-frame `road_region` annotation when available. The XML reader otherwise derives compatible regions from `car_location`, with separate opposite-flow and parking regions.
-
-The dataset presets use 10 FPS for the self-collected converted frames and 2 FPS for nuScenes keyframes. Confirm the frame indexing and cadence of any independently converted annotations before changing the presets. The training script selects the best validation-loss checkpoint. The paper's numerical results depend on the original annotations, split assignments, and 2D predictions.
