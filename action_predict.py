@@ -15,7 +15,6 @@ NODE_DIM = 15
 EDGE_DIM = 23
 HYPEREDGE_DIM = 7
 
-# Table 2. The row is the recipient i and the column is its neighbor j.
 SPATIAL_TYPES = {
     (PEDESTRIAN, PEDESTRIAN): 1, (CYCLIST, CYCLIST): 2,
     (VEHICLE, VEHICLE): 3, (CYCLIST, PEDESTRIAN): 4,
@@ -38,7 +37,6 @@ class Node:
 
 
 def _node_vector(node):
-    # Eqs. (1)-(2). The ego geometry occupies zero-filled slots.
     heading = (0, 0) if node.category == EGO else (np.cos(node.yaw), np.sin(node.yaw))
     return np.asarray([
         *np.eye(4, dtype=np.float32)[node.category], *node.position,
@@ -80,7 +78,6 @@ def build_spatiotemporal_graph(frames, target_id, screening_threshold, screening
         recipients_global, neighbors_global = row_indices[recipients], row_indices[neighbors]
         distance = distances[recipients, neighbors]
 
-        # Eqs. (3)-(9). Headings are already unit vectors when available.
         size_i, size_j = features[recipients_global, SIZE], features[neighbors_global, SIZE]
         distance_norm = distance - 0.5 * (
             np.linalg.norm(size_i[:, :2], axis=1) + np.linalg.norm(size_j[:, :2], axis=1)
@@ -100,8 +97,6 @@ def build_spatiotemporal_graph(frames, target_id, screening_threshold, screening
         attributes.extend(spatial)
         spatial_pairs.extend(zip(recipients_global, neighbors_global, distance))
 
-        # Eqs. (10)-(14). The temporal feature occupies matching slots,
-        # with zero padding for the spatial-only terms and masks.
         for recipient in frame:
             i = node_map[recipient, t]
             next_idx = node_map.get((recipient, t + 1))
@@ -147,7 +142,6 @@ def build_hypergraph(graph, nodes, spatial_pairs, lane_width_m, tau_p, grid_size
             elif nodes[i].category in (PEDESTRIAN, CYCLIST):
                 grids[tuple(np.floor(position[i, :2] / grid_size).astype(int))].append(i)
 
-        # Eqs. (15)-(16). Build lane-centered candidate sets in each region.
         for region, lane in lanes:
             candidates = [
                 i for adjacent in (lane - 1, lane, lane + 1)
@@ -162,16 +156,13 @@ def build_hypergraph(graph, nodes, spatial_pairs, lane_width_m, tau_p, grid_size
                 group.append(i)
             add(0, group)
 
-        # Eqs. (17)-(18).
         for members in grids.values():
             add(1, members)
 
-    # Eq. (19). Only spatial SHDG edges are eligible.
     for i, j, distance in spatial_pairs:
         if nodes[i].category != nodes[j].category and distance < tau_c:
             add(2, (i, j))
 
-    # Eqs. (20)-(22). Each incidence entry holds 1 / hyperedge cardinality.
     incidence, weights, features = [], [], []
     for edge, (kind, members) in enumerate(hyperedges):
         center = position[list(members)].mean(axis=0)
@@ -194,6 +185,5 @@ def build_sample_graph(sample, settings):
         graph, nodes, pairs, settings["lane_width_m"], settings["platoon_threshold_m"],
         settings["vru_grid_size_m"], settings["conflict_threshold_m"],
     ))
-    # Eq. (34). Read the target's distance in the last observed frame.
     graph["distance"] = np.linalg.norm(sample.frames[-1][sample.target_id].position)
     return graph
