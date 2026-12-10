@@ -70,18 +70,15 @@ class GraphHypergraphEncoder(tf.keras.layers.Layer):
 
     def call(self, graph, training=False):
         tracks = graph["tracks"]
-        # Section 2.1. Encode each track causally and retain the category one-hot.
         numeric = self.track_gru(tracks[..., 4:], mask=graph["track_mask"], training=training)
         encoded = tf.concat([tracks[..., :4], numeric], axis=-1)
         x = tf.gather_nd(encoded, graph["node_locations"])
         src, dst = tf.unstack(graph["edge_index"], axis=1)
         node_count = tf.shape(x)[0]
 
-        # Eqs. (23)-(27). Softmax is normalized per recipient, per head.
         heads = [head(x, src, dst, graph["edge_attr"]) for head in self.heads]
         z_graph = self.graph_norm(tf.concat(heads, axis=-1))
 
-        # Eqs. (28)-(29). Sparse incidence operations implement H^T Z and H U.
         node, hyperedge = tf.unstack(graph["incidence_index"], axis=1)
         weight = graph["incidence_weight"][:, None]
         hyperedge_count = tf.shape(graph["hyperedge_attr"])[0]
@@ -95,7 +92,6 @@ class GraphHypergraphEncoder(tf.keras.layers.Layer):
         degree = tf.math.unsorted_segment_sum(weight, node, node_count)
         z_hyper = self.hyper_norm(tf.math.divide_no_nan(scattered, degree))
 
-        # Eqs. (30)-(32).
         gate = self.gate_fc(tf.concat([z_graph, z_hyper], axis=-1))
         return self.fusion_fc(gate * z_graph + (1.0 - gate) * z_hyper)
 
@@ -120,7 +116,6 @@ class Car_intention(tf.keras.Model):
         if self.distance_gate is None:
             return p_3d
 
-        # Eqs. (35)-(36). Each row uses its own target-to-ego distance.
         weight_3d = self.distance_gate(graph["distance"][:, None])
         return weight_3d * p_3d + (1.0 - weight_3d) * graph["p_2d"]
 
